@@ -194,8 +194,11 @@ function start() {
 
   const open = $('.fg-open');
   const openWords = words($('.fg-title', open));
-  gsap.from(openWords, { yPercent: 120, duration: 1.2, stagger: 0.12, ease: 'power4.out', delay: 0.1 });
-  gsap.from($$('.fg-text', open), { opacity: 0, y: 24, duration: 1, delay: 0.55, stagger: 0.15, ease: 'power2.out', clearProps: 'all' });
+  // They come in as the scene does, after the glass (js/about-glass.js).
+  const arrive = gsap.timeline({ paused: true })
+    .from(openWords, { yPercent: 120, duration: 1.2, stagger: 0.12, ease: 'power4.out' }, 0.1)
+    .from($$('.fg-text', open), { opacity: 0, y: 24, duration: 1, stagger: 0.15, ease: 'power2.out', clearProps: 'all' }, 0.55);
+  new IntersectionObserver((seen, watcher) => { if (seen.at(-1).isIntersecting) { arrive.play(); watcher.disconnect(); } }, { rootMargin: '0px 0px -35% 0px' }).observe(fg);
   tl.fromTo(open, { opacity: 1, yPercent: 0 }, { opacity: 0, yPercent: -5, duration: 0.3, ease: 'power1.in' }, 0.3);
 
   tell(origin, $$('.fg-text', origin.el));
@@ -351,7 +354,7 @@ function start() {
   // Reaching a link by keyboard brings its chapter round.
   for (const c of chapters) c.el.addEventListener('focusin', () => { if (T < c.on + 0.5 || T > c.off - 0.3) go(c.at, true); });
 
-  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) wake(); }).observe(fg);
+  new IntersectionObserver(seen => { visible = seen.at(-1).isIntersecting; if (visible) { if (!frame) T = trigger.progress * END; wake(); } }, { rootMargin: '0px 0px -10% 0px' }).observe(fg);
   document.addEventListener('visibilitychange', wake);
   new ResizeObserver(() => { measure(); render(); }).observe(stage);
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', e => { if (e.matches) location.reload(); });
