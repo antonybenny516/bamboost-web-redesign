@@ -1,4 +1,4 @@
-// About page hero: a fluid sculpture of green glass, in Three.js.
+// The opening of the About page (about-glass.css): a fluid sculpture of green glass, in Three.js.
 //
 // The form is one thick loop of glass, twisted along its length, whose centre
 // line, thickness and surface all swell slowly (the vertex shader builds it,
@@ -10,28 +10,26 @@
 // there is no rainbow in it.
 //
 // It turns by itself, leans towards the pointer and, as the page scrolls,
-// drifts into the next section and dissolves. With reduced motion it holds
-// still. Without WebGL the hero is simply type on white.
+// leaves with it and dissolves before the shoot's words arrive. With reduced
+// motion it holds still. Without WebGL the opening is its words alone.
 import * as THREE from 'three';
 
-const hero = document.querySelector('.ap-hero');
+const hero = document.querySelector('.ag');
 if (hero) {
-  try { start(); } catch (error) { document.querySelector('.ap-glass')?.remove(); console.warn('Glass sculpture unavailable:', error); }
+  try { start(); } catch (error) { document.documentElement.classList.remove('ag-on'); console.info('About: no WebGL here, so no glass sculpture.', error.message); }
 }
 
 function start() {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const canvas = document.createElement('canvas');
-  canvas.className = 'ap-glass';
+  canvas.className = 'ag-canvas';
   canvas.setAttribute('aria-hidden', 'true');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
-  hero.before(canvas);
+  hero.append(canvas);
 
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const smooth = t => { t = clamp(t); return t * t * (3 - 2 * t); };
-  const intro = hero.querySelector('.ap-hero-text');
-  const title = hero.querySelector('.ap-hero-title');
   const FOV = 28;
   const DISTANCE = 11;
   const HALF = Math.tan((FOV * Math.PI) / 360) * DISTANCE; // half the height seen
@@ -186,6 +184,7 @@ function start() {
   let W = 0;
   let H = 0;
   let place = { x: 0, y: 0, size: 1 };
+  const words = hero.querySelector('.ag-words');
   function measure() {
     W = canvas.clientWidth || innerWidth;
     H = canvas.clientHeight || innerHeight;
@@ -198,14 +197,15 @@ function start() {
     uniforms.uSize.value.copy(size);
     far.setSize(Math.ceil(size.x / 2), Math.ceil(size.y / 2));
     const wide = HALF * camera.aspect;
-    // Up and to the right, running off the edge.
-    // On narrow screens it keeps above the headline, however tall that stands.
-    const unit = (HALF * 2) / H; // one pixel
-    const top = title.offsetTop;
-    const above = Math.min(W * 0.3, top * 0.36) * unit;
-    place = compact
-      ? { x: wide * 0.58, y: HALF - top * 0.95 * unit + above * 1.75, size: above }
-      : { x: wide * 0.84, y: HALF * 0.38, size: Math.min(HALF * 0.52, wide * 0.32) };
+    if (compact) {
+      // Between the header and the words, as large as fits.
+      const top = 76;
+      const foot = words.offsetTop;
+      place = { x: 0, y: HALF * (1 - (top + foot) / H), size: Math.min((HALF * (foot - top)) / H / 2.05, wide * 0.5) };
+    } else {
+      // The right half, beside the words.
+      place = { x: wide * 0.48, y: -HALF * 0.04, size: Math.min(HALF * 0.45, wide * 0.29) };
+    }
   }
 
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -221,8 +221,11 @@ function start() {
   function draw(now) {
     frame = 0;
     const p = scrollY / (hero.offsetHeight || 1); // 0 in the hero, 1 once it has gone
-    if (p > 1.15 || document.hidden) { last = 0; canvas.hidden = p > 1.15; return; }
+    if (p > 0.95 || document.hidden) { last = 0; canvas.hidden = p > 0.95; return; }
     if (canvas.hidden) canvas.hidden = false;
+    // The words fade out below the header as they leave.
+    const gone = Math.round(-words.getBoundingClientRect().top);
+    words.style.maskImage = words.style.webkitMaskImage = gone > -150 ? `linear-gradient(transparent ${gone + 84}px, #000 ${gone + 150}px)` : '';
     const still = reduced.matches;
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
     last = now;
@@ -236,15 +239,13 @@ function start() {
     const enter = still ? 1 : 1 - (1 - clamp((now - begun) / 1900)) ** 4;
 
     uniforms.uTime.value = clock;
-    uniforms.uFade.value = smooth(enter * 1.4) * (1 - smooth((p - 0.5) / 0.55));
-    // It leaves with the page at first, then lags, drifting inwards.
+    uniforms.uFade.value = smooth(enter * 1.4) * (1 - smooth((p - 0.3) / 0.55));
+    // It leaves with the page, lagging a little.
     mesh.position.set(
-      place.x + px * 0.16 - smooth(p) * place.x * 0.16,
-      place.y - py * 0.12 + HALF * 2 * (p - Math.max(0, p - 0.3) * 0.55) - (1 - enter) * 0.7,
+      place.x + px * 0.16,
+      place.y - py * 0.12 + HALF * 2 * (p - Math.max(0, p - 0.3) * 0.3) - (1 - enter) * 0.7,
       0,
     );
-    // The introduction is gone before the glass, lagging, reaches it.
-    intro.style.opacity = (1 - smooth((p - 0.25) / 0.2)).toFixed(3);
     mesh.scale.setScalar(place.size * (0.82 + 0.18 * enter) * (1 + 0.12 * smooth(p)));
     mesh.rotation.set(
       -0.3 + Math.sin(clock * 0.19) * 0.24 + py * 0.2 + p * 0.7,
@@ -267,6 +268,7 @@ function start() {
   wake();
   addEventListener('scroll', wake, { passive: true });
   addEventListener('resize', () => { measure(); wake(); });
+  document.fonts.ready.then(() => { measure(); wake(); });
   document.addEventListener('visibilitychange', wake);
   reduced.addEventListener('change', wake);
   canvas.addEventListener('webglcontextlost', () => { canvas.hidden = true; });
