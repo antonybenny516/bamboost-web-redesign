@@ -150,3 +150,7 @@
 @media (max-width: 40rem) { .ip-sec .ip-grid.ip-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* A heading with words beside it and nothing beneath: no empty space left over. */
 .ip-sec--fill .ip-head:last-child { align-items: center; }
+
+/* Education SEO is a long page of short sections: closer together. */
+body[data-service="education-seo"] { --ip-space: clamp(3.25rem, 8vh, 5rem); }
+body[data-service="education-seo"] .ip-head { margin-bottom: clamp(2rem, 5vh, 3.25rem); }

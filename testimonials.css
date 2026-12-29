@@ -231,6 +231,23 @@
 .ts-now > .ts-story.is-leaving { opacity: 0; transform: translate3d(0, -0.5rem, 0); }
 .ts-now > .ts-story.is-entering { opacity: 0; transform: translate3d(0, 0.75rem, 0); }
 
+/* On the inner pages: a line under the heading, a button at the end. */
+.testimonials--page + .ip-sec:not(.ip-sec--dark) > .ip-sec-inner { border-top: 0; }
+/* The sections either side bring their own space. */
+.ip-sec:not(.ip-sec--dark) + .testimonials--page .ts-inner { padding-top: 0; }
+.testimonials--page:has(+ .ip-sec:not(.ip-sec--dark)) .ts-inner { padding-bottom: 0; }
+.testimonials--page .ts-quote { padding: 0; border: 0; }
+.ts-lead { max-width: 34rem; margin: 1.1rem auto 0; color: var(--ts-muted); font-size: clamp(1rem, 1.2vw, 1.15rem); line-height: 1.5; text-wrap: balance; }
+.ts-more { margin: clamp(1.75rem, 4vh, 2.5rem) 0 0; text-align: center; }
+
+/* A single client: the same card and words, without the ring. */
+.ts-single { display: grid; justify-items: center; margin: 0; text-align: center; }
+.ts-head + .ts-single { margin-top: clamp(2.5rem, 7vh, 4.5rem); }
+.ts-single .ts-card { cursor: default; }
+.ts-single .ts-card::after { content: none; }
+.ts-single .ts-quote { margin-top: clamp(1.75rem, 4.5vh, 2.75rem); }
+.ts-single .ts-role a { color: inherit; text-underline-offset: 0.2em; }
+
 @media (max-width: 47.99rem) {
   .testimonials { --ts-card: clamp(9rem, 44vw, 12rem); }
 }
